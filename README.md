@@ -7,6 +7,8 @@
 ## 项目文档
 
 - [产品需求文档](docs/PRD.md) · 用户场景、功能边界、验收标准与下一版建议
+- [竞品研究与产品取舍](docs/COMPETITIVE_REVIEW.md) · Gamma、Canva、豆包工作与叙页
+- [下一版验收样例](docs/REVIEW_CASES.md) · 数据核对、讲稿提醒、保存与文件交付
 - [技术栈与选型依据](docs/TECH_STACK.md) · 依赖版本、设计取舍与维护要点
 - [系统架构](docs/ARCHITECTURE.md) · 架构图、生成流程、数据契约、故障处理与发布
 

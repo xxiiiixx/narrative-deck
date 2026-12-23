@@ -20,6 +20,25 @@ function size(text, w, h, base) {
     base--
   return base
 }
+export function dataset(body) {
+  const rows = body
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) =>
+      l
+        .trim()
+        .match(
+          /^(.{1,36}?)\s*[：:]\s*(\d{1,10}(?:\.\d{1,4})?)\s*([^\d\s]{0,6})$/u,
+        ),
+    )
+  if (rows.length < 2 || rows.some((r) => !r || r[3] !== rows[0][3]))
+    return null
+  return rows.map(([, key, value, unit]) => ({
+    key,
+    value: Number(value),
+    display: value + unit,
+  }))
+}
 function scene(slide, index, total, theme) {
   const [paper, ink, brand, accent, tint] = palettes[theme]
   const { title, body, layout } = slide,
@@ -37,10 +56,48 @@ function scene(slide, index, total, theme) {
   label(pad(index + 1) + "   /   " + pad(total), 830, 32, 100, 27, 14, fg, true)
   if (layout === "hero") {
     box(582, 82, 334, 412, brand)
-    box(626, 125, 246, 246, accent, "ellipse")
-    for (let j = 0; j < 10; j++) {
-      const d = j * 12
-      box(582 + d, 300 + d, 334 - d, 9, paper)
+    if (slide.art === "custom" && slide.shapes?.length) {
+      for (const [type, x, y, w, h, color] of slide.shapes) {
+        box(
+          582 + x * 3.34,
+          82 + y * 3.34,
+          w * 3.34,
+          h * 3.34,
+          [paper, ink, brand, accent, tint][color],
+          type === 1 ? "ellipse" : "rect",
+        )
+      }
+    } else if (slide.art === "city") {
+      box(752, 111, 130, 130, accent, "ellipse")
+      ;[138, 207, 279, 165, 213].forEach((h, i) => {
+        const x = 602 + i * 60
+        box(x, 468 - h, 52, h, ink)
+        for (let y = 485 - h; y < 450; y += 23)
+          for (let j = 0; j < 3; j++)
+            if ((j + i + Math.round(y / 23)) % 3)
+              box(x + 8 + j * 14, y, 7, 9, paper)
+      })
+    } else if (slide.art === "book") {
+      box(663, 122, 172, 172, accent, "ellipse")
+      box(612, 236, 274, 176, ink)
+      for (let i = 0; i < 2; i++) {
+        const x = 624 + i * 129
+        box(x, 223, 121, 175, paper)
+        for (let j = 0; j < 6; j++)
+          box(x + 14, 250 + j * 19, j === 5 ? 54 : 93, 4, brand)
+      }
+      box(837, 223, 18, 73, accent)
+    } else if (slide.art === "growth") {
+      for (let i = 0; i < 4; i++) {
+        box(610 + i * 74, 395 - i * 70, 54, 68 + i * 70, paper)
+        box(610 + i * 74, 324 - i * 70, 54, 54, accent, "ellipse")
+      }
+    } else {
+      box(626, 125, 246, 246, accent, "ellipse")
+      for (let j = 0; j < 10; j++) {
+        const d = j * 12
+        box(582 + d, 300 + d, 334 - d, 9, paper)
+      }
     }
     label(title, 46, 114, 504, 189, 58, ink, true)
     label(body, 48, 318, 490, 145, 23, brand)
@@ -48,9 +105,74 @@ function scene(slide, index, total, theme) {
     box(48, 105, 66, 9, accent)
     label(title, 46, 135, 866, 136, 48, fg, true)
     label(body, 48, 290, 830, 185, 27, paper)
+  } else if (layout === "chart" && dataset(body)) {
+    label(title, 46, 74, 866, 100, 38, ink, true)
+    const rows = dataset(body),
+      max = Math.max(...rows.map((r) => r.value)) || 1
+    rows.forEach(({ key, value, display }, j) => {
+      const y = 198 + j * 98
+      label(key, 46, y, 205, 64, 23, ink, true)
+      box(270, y + 13, 486, 38, tint)
+      if (value)
+        box(270, y + 13, (486 * value) / max, 38, value === max ? brand : ink)
+      label(display, 775, y, 140, 64, 23, brand, true)
+    })
+  } else if (layout === "compare" && lines.length === 2) {
+    label(title, 46, 74, 866, 100, 38, ink, true)
+    lines.forEach((line, i) => {
+      const x = 46 + i * 443,
+        fg = i ? paper : ink
+      const [head, ...rest] = line.split(/[：:]/)
+      box(x, 192, 424, 294, i ? brand : tint)
+      label(
+        rest.length ? head : i ? "B" : "A",
+        x + 25,
+        207,
+        374,
+        75,
+        32,
+        fg,
+        true,
+      )
+      box(x + 25, 291, 48, 5, i ? accent : brand)
+      label(rest.length ? rest.join("：") : head, x + 25, 309, 374, 155, 24, fg)
+    })
+  } else if (layout === "timeline" || layout === "flow") {
+    label(title, 46, 74, 866, 100, 38, ink, true)
+    const w = 868 / Math.max(lines.length, 1)
+    box(46, 252, 868, 4, brand)
+    lines.forEach((line, i) => {
+      const x = 46 + i * w
+      const [head, ...rest] = line.split(/[：:]/)
+      label(
+        rest.length ? head : pad(i + 1),
+        x,
+        175,
+        w - 30,
+        61,
+        24,
+        brand,
+        true,
+      )
+      box(x, 241, 26, 26, i === lines.length - 1 ? accent : brand, "ellipse")
+      if (layout === "flow" && i < lines.length - 1) {
+        box(x + w - 55, 228, 42, 52, paper)
+        label("→", x + w - 54, 224, 42, 55, 33, brand, true)
+      }
+      label(
+        rest.length ? rest.join("：") : head,
+        x,
+        283,
+        w - 24,
+        173,
+        23,
+        ink,
+        true,
+      )
+    })
   } else if (layout === "steps") {
     label(title, 46, 75, 866, 106, 39, ink, true)
-    const width = (868 - 14 * (lines.length - 1)) / lines.length
+    const width = (868 - 14 * (lines.length - 1)) / Math.max(1, lines.length)
     lines.forEach((line, j) => {
       const x = 46 + j * (width + 14)
       box(x, 208, width, 278, j === 0 ? brand : tint)
@@ -71,7 +193,7 @@ function scene(slide, index, total, theme) {
     box(46, 97, 286, 390, brand)
     label(title, 69, 120, 239, 290, 35, paper, true)
     box(72, 432, 38, 38, accent, "ellipse")
-    const height = 390 / lines.length
+    const height = 390 / Math.max(1, lines.length)
     lines.forEach((line, j) => {
       const y = 97 + j * height
       box(368, y, 545, 2, brand)

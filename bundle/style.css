@@ -292,3 +292,241 @@ dialog a {
   margin: 20px 0;
   overflow-wrap: anywhere;
 }
+body {
+  background-color: #f3f4f9;
+  background-image: radial-gradient(#d9ddea 0.85px, transparent 0.85px);
+  background-size: 18px 18px;
+}
+header {
+  padding: 12px 2.3%;
+  position: relative;
+}
+#connection,
+#saved {
+  background: #ecf6f1;
+  color: #246044;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+#saved:empty {
+  display: none;
+}
+aside {
+  padding: 24px;
+  box-shadow: 5px 0 20px #18214b04;
+}
+main {
+  grid-template-columns: clamp(325px, 29vw, 395px) 1fr;
+}
+section {
+  padding: 18px 4%;
+  max-width: min(1200px, calc(150vh - 290px));
+  margin: 0 auto;
+}
+#stage {
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow:
+    0 10px 27px #18214b17,
+    0 0 0 1px #18214b0d;
+}
+#slide,
+.mini {
+  font-family: Arial, "Microsoft YaHei", sans-serif;
+}
+#slide > div,
+.mini > div {
+  word-break: break-word;
+}
+#speech {
+  background: #ffffffce;
+  border: 1px solid #e4e5f0;
+  padding: 14px 17px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #4b5269;
+}
+#start .kicker {
+  display: inline-block;
+  background: #eef0ff;
+  padding: 7px 10px;
+  border-radius: 5px;
+}
+#topic {
+  padding: 13px;
+  background: #fafbff;
+}
+#generate {
+  font-size: 15px;
+  box-shadow: 0 5px 13px #3446d922;
+}
+#resume {
+  margin-top: 3px;
+  color: #3446d9;
+  border: none;
+}
+#tools {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+#tools button,
+#edit .row button {
+  flex: auto;
+}
+#remove {
+  color: #a03837;
+}
+#hint {
+  font-size: 12px;
+  color: #914e12;
+}
+#plan,
+#library {
+  width: min(740px, 95vw);
+  max-width: none;
+  padding: 22px;
+  max-height: 91vh;
+}
+#plan {
+  display: none;
+}
+#plan[open] {
+  display: flex;
+  flex-direction: column;
+}
+#pages {
+  overflow-y: auto;
+  min-height: 100px;
+}
+article {
+  padding: 13px 15px;
+  background: #f4f6fc;
+  border-radius: 10px;
+  margin: 0 0 10px;
+}
+article textarea {
+  margin-top: 7px;
+  width: 100%;
+  line-height: 1.4;
+}
+article input {
+  flex: 1;
+  font-weight: bold;
+}
+article .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+article button {
+  padding: 7px 10px;
+}
+article strong {
+  color: #3446d9;
+}
+.bottom {
+  padding-top: 12px;
+}
+#entries button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#entries .row {
+  margin: 12px 0;
+}
+#entries .mini {
+  flex: 0 0 22%;
+  width: 22%;
+  border-radius: 4px;
+}
+#entries .project {
+  flex: 1;
+}
+nav button {
+  background: #ffffff91;
+}
+#status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+footer {
+  pointer-events: none;
+  z-index: 10;
+}
+@media (min-width: 791px) {
+  body:not(.show) main {
+    height: calc(100dvh - 65px);
+    min-height: 0;
+  }
+  aside,
+  section {
+    overflow: auto;
+  }
+  section {
+    max-width: clamp(460px, calc(147vh - 240px), 1250px);
+  }
+}
+@media (max-width: 790px) {
+  section {
+    max-width: none;
+    padding: 10px 4%;
+  }
+  header b {
+    font-size: 16px;
+  }
+  header {
+    padding: 10px;
+  }
+  header i {
+    display: none;
+  }
+  #start {
+    order: -2;
+  }
+  #saved {
+    font-size: 10px;
+  }
+  #plan {
+    padding: 13px;
+  }
+  article input {
+    flex-basis: 75%;
+  }
+  article select {
+    flex: 1;
+  }
+  #entries .mini {
+    display: none;
+  }
+}
+#edit #rewrite {
+  flex: 0 0 auto;
+}
+#fileInfo {
+  overflow-wrap: anywhere;
+}
+.mini {
+  pointer-events: none;
+}
+#plan summary {
+  cursor: pointer;
+  color: #525b78;
+}
+#entries button {
+  font-size: 12px;
+}
+#entries .project {
+  font-size: 14px;
+}
+@media (max-width: 440px) {
+  .controls {
+    gap: 4px;
+  }
+  .controls button {
+    padding: 7px;
+  }
+  .top {
+    gap: 6px;
+  }
+}

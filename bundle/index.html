@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>叙页 Narrative Deck</title>
   <link rel="stylesheet" href="./style.css" />
+  <script defer src="./vendor-zip.js"></script>
   <script defer src="./vendor.js"></script>
   <script type="module" src="./app.js"></script>
   <body>
@@ -11,26 +12,28 @@
       <b><i></i>叙页 <small>NARRATIVE DECK</small></b
       ><span id="connection">连接中</span>
       <div class="spacer"></div>
-      <button id="home">＋ 新建</button><button id="play">▷ 放映</button
+      <button id="projects">项目库</button><button id="home">＋ 新建</button
+      ><button id="play">▷ 放映</button
       ><button class="primary" id="download">导出 PPTX ↓</button>
     </header>
     <main>
       <aside id="start">
-        <div class="kicker">01 / BRIEF</div>
-        <h1>今天要讲什么？</h1>
+        <div class="kicker">01　输入材料　 /　 02　确认大纲</div>
+        <h1>把想法变成演示稿</h1>
         <label
           >主题或原始材料<textarea
             id="topic"
-            rows="7"
+            rows="6"
             maxlength="6000"
             placeholder="粘贴一段笔记，或描述这次演讲想要说服谁、解决什么问题……"
           ></textarea>
         </label>
         <div class="row">
           <button id="example">填入示例</button
-          ><button id="import">导入 TXT / MD</button
-          ><input type="file" id="file" accept=".txt,.md" hidden />
+          ><button id="import">↑ 导入文档</button
+          ><input type="file" id="file" accept=".txt,.md,.pdf,.docx" hidden />
         </div>
+        <p id="fileInfo">支持 PDF、Word (.docx)、TXT、MD · 最多 6000 字</p>
         <div class="row opts">
           <label
             >听众<input id="audience" maxlength="50" value="项目团队" /></label
@@ -42,11 +45,12 @@
             </select></label
           >
         </div>
-        <button class="primary wide" id="generate">
-          ✦　用 Anna 生成演示稿
-        </button>
-        <p>生成会将材料发给 Anna 并使用额度。示例、手动编辑和导出免费。</p>
-        <button class="wide" id="resume">编辑当前演示稿 →</button>
+        <button class="primary wide" id="generate">✦　生成演示大纲 →</button>
+        <p>
+          大纲与讲稿一次生成，确认后免费排版。仅点击生成时向 Anna 发送材料。
+        </p>
+        <button class="wide" id="blank">从空白页开始</button
+        ><button class="wide" id="resume">返回当前演示稿</button>
       </aside>
       <aside id="edit" hidden>
         <div class="row">
@@ -62,20 +66,35 @@
             <option value="hero">主视觉</option>
             <option value="list">分栏列表</option>
             <option value="steps">步骤卡片</option>
+            <option value="compare">双栏对比</option>
+            <option value="timeline">时间轴</option>
+            <option value="chart">数据条形图</option>
+            <option value="flow">流程图</option>
             <option value="focus">深色强调</option>
           </select></label
         >
-        <label>标题<input id="title" maxlength="48" /></label>
+        <label id="artLabel"
+          >封面插画<select id="art">
+            <option value="custom" id="custom" disabled>AI 定制插画</option>
+            <option value="sun">海上日出</option>
+            <option value="city">城市天际线</option>
+            <option value="book">阅读与知识</option>
+            <option value="growth">增长阶梯</option>
+          </select></label
+        ><button id="illustrate" class="wide">
+          ✦ 按本页内容绘制插画 · 1 次 AI 调用</button
+        ><label>标题<input id="title" maxlength="48" /></label>
         <label
-          >要点 · 每行一条，最多 3 条<textarea id="body" rows="5"></textarea>
+          >要点 · 每行一条，最多 3 条<textarea id="body" rows="3"></textarea
+          ><span id="hint" hidden></span>
         </label>
         <label
-          >演讲者备注<textarea rows="4" id="notes" maxlength="800"></textarea>
+          >演讲者备注<textarea rows="3" id="notes" maxlength="800"></textarea>
         </label>
         <div class="row">
           <input
             id="request"
-            placeholder="例如：突出行动建议"
+            placeholder="例如：改成左右对比"
             maxlength="120"
           /><button id="rewrite">✦ AI 改写</button>
         </div>
@@ -97,7 +116,8 @@
           <button id="prev">←</button><span id="page"></span
           ><button id="next">→</button>
           <div class="spacer"></div>
-          <button id="open">编辑此页</button>
+          <button id="outline">查看大纲</button
+          ><button id="open">编辑此页</button>
         </div>
         <nav></nav>
         <div id="speech"></div>
@@ -108,9 +128,32 @@
       <button id="back">←</button><button id="forward">→</button
       ><button id="exit">退出放映 Esc</button>
     </div>
+    <dialog id="plan">
+      <div class="row">
+        <h2>调整演示大纲</h2>
+        <div class="spacer"></div>
+        <button id="cancelPlan">取消</button>
+      </div>
+      <p>修改标题和要点、选择版式或调整顺序。修改后请同步核对讲稿。</p>
+      <div id="pages"></div>
+      <div class="row bottom">
+        <button id="append">＋ 添加一页</button>
+        <div class="spacer"></div>
+        <button class="primary" id="apply">确认排版 →</button>
+      </div>
+    </dialog>
+    <dialog id="library">
+      <form method="dialog" class="row">
+        <h2>项目库</h2>
+        <div class="spacer"></div>
+        <button>关闭</button>
+      </form>
+      <p>最多保存 6 份演示稿，使用封面标题命名。</p>
+      <div id="entries"></div>
+    </dialog>
     <dialog id="export">
-      <h2>PowerPoint 文件已生成</h2>
-      <p>16:9 宽屏 · 文字与图形可编辑 · 包含演讲者备注</p>
+      <h2>PowerPoint 文件已校验</h2>
+      <p>已检查页面和备注文件，点击下方链接下载。</p>
       <a id="fileLink" class="primary"></a>
       <form method="dialog"><button>返回编辑</button></form>
     </dialog>

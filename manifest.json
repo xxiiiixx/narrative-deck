@@ -1,0 +1,34 @@
+{
+  "schema": 4,
+  "required_executas": [],
+  "tags": ["ppt", "slides", "presentation"],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": []
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "叙页 Narrative Deck",
+        "default": true,
+        "default_size": {
+          "w": 1180,
+          "h": 780
+        },
+        "min_size": {
+          "w": 340,
+          "h": 460
+        }
+      }
+    ],
+    "csp_overrides": {},
+    "state_merge": "last_writer_wins"
+  },
+  "dev": {
+    "fixtures": ["fixtures/*.jsonl"],
+    "seed_storage": {},
+    "user_id": 1
+  }
+}

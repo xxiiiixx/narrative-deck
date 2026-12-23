@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>叙页 Narrative Deck</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script defer src="./vendor.js"></script>
+  <script type="module" src="./app.js"></script>
+  <body>
+    <header>
+      <b><i></i>叙页 <small>NARRATIVE DECK</small></b
+      ><span id="connection">连接中</span>
+      <div class="spacer"></div>
+      <button id="home">＋ 新建</button><button id="play">▷ 放映</button
+      ><button class="primary" id="download">导出 PPTX ↓</button>
+    </header>
+    <main>
+      <aside id="start">
+        <div class="kicker">01 / BRIEF</div>
+        <h1>今天要讲什么？</h1>
+        <label
+          >主题或原始材料<textarea
+            id="topic"
+            rows="7"
+            maxlength="6000"
+            placeholder="粘贴一段笔记，或描述这次演讲想要说服谁、解决什么问题……"
+          ></textarea>
+        </label>
+        <div class="row">
+          <button id="example">填入示例</button
+          ><button id="import">导入 TXT / MD</button
+          ><input type="file" id="file" accept=".txt,.md" hidden />
+        </div>
+        <div class="row opts">
+          <label
+            >听众<input id="audience" maxlength="50" value="项目团队" /></label
+          ><label
+            >篇幅<select id="count">
+              <option value="4">4 页</option>
+              <option value="6" selected>6 页</option>
+              <option value="8">8 页</option>
+            </select></label
+          >
+        </div>
+        <button class="primary wide" id="generate">
+          ✦　用 Anna 生成演示稿
+        </button>
+        <p>生成会将材料发给 Anna 并使用额度。示例、手动编辑和导出免费。</p>
+        <button class="wide" id="resume">编辑当前演示稿 →</button>
+      </aside>
+      <aside id="edit" hidden>
+        <div class="row">
+          <strong>编辑本页</strong><button id="undo">撤销</button
+          ><button id="add">＋ 插页</button>
+        </div>
+        <div class="row" id="tools">
+          <button id="left">← 前移</button><button id="right">后移 →</button
+          ><button id="remove">删除</button>
+        </div>
+        <label
+          >版式<select id="layout">
+            <option value="hero">主视觉</option>
+            <option value="list">分栏列表</option>
+            <option value="steps">步骤卡片</option>
+            <option value="focus">深色强调</option>
+          </select></label
+        >
+        <label>标题<input id="title" maxlength="48" /></label>
+        <label
+          >要点 · 每行一条，最多 3 条<textarea id="body" rows="5"></textarea>
+        </label>
+        <label
+          >演讲者备注<textarea rows="4" id="notes" maxlength="800"></textarea>
+        </label>
+        <div class="row">
+          <input
+            id="request"
+            placeholder="例如：突出行动建议"
+            maxlength="120"
+          /><button id="rewrite">✦ AI 改写</button>
+        </div>
+        <p>改写会将本页和修改要求发送给 Anna，使用一次模型调用。</p>
+      </aside>
+      <section>
+        <div class="row top">
+          <strong id="status">示例预览</strong>
+          <div class="spacer"></div>
+          <span id="saved"></span
+          ><select aria-label="配色" id="theme">
+            <option value="0">群青 · 暖白</option>
+            <option value="1">松石 · 薄荷</option>
+            <option value="2">酒红 · 杏桃</option>
+          </select>
+        </div>
+        <div id="stage"><div id="slide"></div></div>
+        <div class="row controls">
+          <button id="prev">←</button><span id="page"></span
+          ><button id="next">→</button>
+          <div class="spacer"></div>
+          <button id="open">编辑此页</button>
+        </div>
+        <nav></nav>
+        <div id="speech"></div>
+      </section>
+    </main>
+    <footer role="status" hidden></footer>
+    <div class="showControls" hidden>
+      <button id="back">←</button><button id="forward">→</button
+      ><button id="exit">退出放映 Esc</button>
+    </div>
+    <dialog id="export">
+      <h2>PowerPoint 文件已生成</h2>
+      <p>16:9 宽屏 · 文字与图形可编辑 · 包含演讲者备注</p>
+      <a id="fileLink" class="primary"></a>
+      <form method="dialog"><button>返回编辑</button></form>
+    </dialog>
+  </body>
+</html>

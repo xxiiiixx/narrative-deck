@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@anna-ai/cli": "^0.1.77",
+    "playwright-core": "^1.66.1",
+    "pptxgenjs": "^4.0.1"
+  },
+  "name": "narrative-deck",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.cjs && anna-app validate",
+    "test": "node test.cjs",
+    "dev": "anna-app dev --no-llm"
+  }
+}

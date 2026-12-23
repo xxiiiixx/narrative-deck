@@ -1,0 +1,8 @@
+{
+  "slug": "narrative-deck",
+  "version": "1.0.0",
+  "name": "叙页 Narrative Deck",
+  "tagline": "把零散材料整理成可编辑、带讲稿的 PowerPoint",
+  "description": "输入主题或粘贴工作笔记，选择听众和页数，由 Anna 生成结论、要点和逐页讲稿。可调整顺序、单页改写、更换版式与主题，在窗口内放映或导出可编辑的 PPTX。",
+  "category": "productivity"
+}

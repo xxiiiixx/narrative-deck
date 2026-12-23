@@ -4,6 +4,12 @@
 
 **Anna staging** · `@xxiiiixx/narrative-deck` · App ID 405
 
+## 项目文档
+
+- [产品需求文档](docs/PRD.md) · 用户场景、功能边界、验收标准与下一版建议
+- [技术栈与选型依据](docs/TECH_STACK.md) · 依赖版本、设计取舍与维护要点
+- [系统架构](docs/ARCHITECTURE.md) · 架构图、生成流程、数据契约、故障处理与发布
+
 ## 快速体验
 
 1. 选择「新建」，粘贴材料或导入文本型 PDF、DOCX、TXT、Markdown。文件在浏览器内解析，超过 6000 字会提示只保留前 6000 字。扫描件需要预先识别文字。

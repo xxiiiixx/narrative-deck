@@ -6,6 +6,8 @@
 
 ## 项目文档
 
+- [1.2 交互原型](prototype/README.md) · 离线体验、设计决策和复现方法
+
 - [产品需求文档](docs/PRD.md) · 用户场景、功能边界、验收标准与下一版建议
 - [竞品研究与产品取舍](docs/COMPETITIVE_REVIEW.md) · Gamma、Canva、豆包工作与叙页
 - [下一版验收样例](docs/REVIEW_CASES.md) · 数据核对、讲稿提醒、保存与文件交付

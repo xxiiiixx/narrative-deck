@@ -2,32 +2,42 @@ import { review, blank } from "./plan.js"
 import { readMaterial } from "./import.js"
 import { paint, buildFile, dataset } from "./render.js"
 const $ = (id) => document.getElementById(id)
+import { cards, compare, updateRow, oldMention } from "./verify.js"
+const sampleSource =
+  "社区图书馆夜读试点。首周到场 25 人，次周到场 40 人，第三周到场 50 人。第三周借阅 25 册。座位需求尚未调查。"
 const sample = [
-  [
-    "hero",
-    "新同事的第一天",
-    "把入职流程变成一次真实协作",
-    "今天想请大家决定，是否在下一批新人中试行新的入职流程。",
-  ],
-  [
-    "list",
-    "新人卡在开始之前",
-    "账号分散，权限要逐项申请\n资料散落在不同群聊，版本难辨\n遇到问题，不知道谁能帮忙",
-    "请回想最近一次带新人的经历。哪些等待可以在报到前消除？",
-  ],
-  [
-    "timeline",
-    "把第一天拆成三个具体动作",
-    "报到前：主管确认权限清单\n上午：导师陪同完成首次登录\n下午：新人独立提交一份小任务",
-    "任务可以是修正文档或复现一个问题。关键是让新人走完一次真实协作流程。",
-  ],
-  [
-    "focus",
-    "下周从一个小组开始试点",
-    "请确定试点导师，并在周五前准备首个任务。",
-    "试点结束后，比较首次提交耗时，收集新人反馈，再决定是否扩大范围。",
-  ],
-].map(([layout, title, body, notes]) => ({ layout, title, body, notes }))
+  {
+    layout: "hero",
+    title: "夜读试点月报",
+    body: "社区图书馆 · 运营团队汇报",
+    art: "book",
+    notes: "今天介绍试点前三周的到场情况，讨论是否延长试点。",
+  },
+  {
+    layout: "chart",
+    title: "夜读到场人数持续增长",
+    body: "首周：25人\n次周：40人\n第三周：50人",
+    notes: "前三周分别有 25 人、40 人和 50 人到场。第三周人数是首周的两倍。",
+  },
+  {
+    layout: "compare",
+    title: "还需要了解哪些读者需求？",
+    body: "图书借阅：第三周共借阅 25 册\n座位需求：尚未调查，待收集反馈",
+    notes: "到场人数和借阅量是两个不同的指标。",
+  },
+  {
+    layout: "focus",
+    title: "是否延长试点？",
+    body: "讨论开放安排与下一轮调查计划",
+    notes: "请团队确定是否延长试点，并讨论调查计划。",
+  },
+]
+let material = sampleSource,
+  future = [],
+  checking = false,
+  pending = null,
+  pendingSource = "",
+  pendingTimer
 let deck = structuredClone(sample),
   pos = 0,
   theme = 0,
@@ -54,6 +64,7 @@ function snapshot() {
   return structuredClone({ deck, theme, pos })
 }
 function checkpoint() {
+  future = []
   history.push(snapshot())
   if (history.length > 25) history.shift()
   $("undo").disabled = false
@@ -76,6 +87,7 @@ function persist(i, value) {
         $("saved").textContent = anna ? "草稿已保存" : "本地已保存"
     } catch {
       $("saved").textContent = "未保存，请导出"
+      return false
     }
   })
 }
@@ -98,7 +110,13 @@ function save() {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) flush()
 })
-function openProject(i, data) {
+function openProject(i, data, source = "") {
+  material = source
+  pendingSource = ""
+  $("topic").value = ""
+  $("fileInfo").textContent = "支持 PDF、Word (.docx)、TXT、MD · 最多 6000 字"
+  future = []
+  checking = false
   current = i
   history = []
   restore(structuredClone(data))
@@ -106,11 +124,11 @@ function openProject(i, data) {
   $("status").textContent = "我的演示稿"
   $("request").value = ""
 }
-function newProject(slides) {
+function newProject(slides, source = "") {
   flush()
   const i = projects.indexOf(null)
   if (i < 0) return notify("项目库已满，请先删除一个项目。")
-  openProject(i, { deck: slides, pos: 0, theme })
+  openProject(i, { deck: slides, pos: 0, theme }, source)
   save()
 }
 $("projects").onclick = () => {
@@ -148,6 +166,9 @@ $("projects").onclick = () => {
         persist(i, null)
         if (current === i) {
           current = -1
+          material = sampleSource
+          future = []
+          checking = false
           history = []
           deck = structuredClone(sample)
           go(0)
@@ -167,17 +188,106 @@ $("projects").onclick = () => {
 $("blank").onclick = () =>
   newProject([{ ...blank(), layout: "hero", title: "未命名演示稿" }])
 $("outline").onclick = () =>
-  review(deck, (slides) => {
-    change(() => {
-      deck = slides
-      pos = 0
-    })
-    edit(true)
-  })
+  review(
+    deck,
+    (slides) => {
+      change(() => {
+        deck = slides
+        pos = 0
+      })
+      edit(true)
+    },
+    { material, view: (raw) => showSource(raw, material, true) },
+  )
 function edit(on) {
   $("start").hidden = on
-  $("edit").hidden = !on
+  $("inspector").hidden = !on
   $("open").hidden = on
+  document.body.classList.toggle("creating", !on)
+}
+function showSource(raw = "", source = material, readonly = false) {
+  const field = $("raw")
+  field.value = source
+  field.readOnly = readonly
+  $("sync").hidden = readonly
+  $("material").showModal()
+  field.focus()
+  const start = source.indexOf(raw)
+  if (start >= 0 && raw) {
+    field.setSelectionRange(start, start + raw.length)
+    field.scrollTop = (field.scrollHeight * start) / source.length
+  }
+}
+$("dismiss").onclick = () => $("material").close()
+$("material").onclose = () => ($("raw").value = "")
+$("sync").onclick = () => {
+  material = $("raw").value
+  $("material").close()
+  edit(true)
+  checking = true
+  draw()
+}
+$("source").onclick = () => showSource()
+$("checking").onclick = () => {
+  checking = true
+  draw()
+}
+$("editing").onclick = () => {
+  checking = false
+  draw()
+}
+$("confirm").onclick = () =>
+  change(() => {
+    delete slide().review
+    delete slide().oldNumber
+  })
+$("locate").onclick = () => {
+  const range = oldMention(slide())
+  if (range) {
+    $("notes").focus()
+    $("notes").setSelectionRange(...range)
+  }
+}
+function inspector() {
+  const chart = slide().layout === "chart"
+  const count = chart
+    ? compare(slide().body, material).filter((r) => !r.ok).length
+    : 0
+  $("badge").textContent = count || ""
+  $("confirm").hidden = !slide().review
+  $("locate").hidden = !oldMention(slide())
+  $("edit").hidden = checking
+  $("checks").hidden = !checking
+  $("checking").classList.toggle("active", checking)
+  $("editing").classList.toggle("active", !checking)
+  const panel = $("checks")
+  panel.replaceChildren()
+  if (!checking) return
+  if (chart)
+    cards(
+      panel,
+      slide().body,
+      material,
+      (row) => change(() => updateRow(slide(), row)),
+      (raw) => showSource(raw),
+    )
+  else {
+    panel.innerHTML =
+      "<strong>核对条形图数据</strong><p>选择含有条形图的页面，逐行查看标签、数值和单位。其他版式请对照原始材料人工检查。</p>"
+    deck.forEach((s, i) => {
+      if (s.layout !== "chart") return
+      const b = document.createElement("button")
+      b.className = "wide linkpage"
+      b.textContent = i + 1 + " · " + s.title
+      b.onclick = () => go(i)
+      panel.append(b)
+    })
+    const b = document.createElement("button")
+    b.className = "wide"
+    b.textContent = "查看原始材料"
+    b.onclick = () => showSource()
+    panel.append(b)
+  }
 }
 function draw() {
   $("illustrate").hidden = $("artLabel").hidden = slide().layout !== "hero"
@@ -191,7 +301,8 @@ function draw() {
       : "请填写 2–3 行同单位数据，如「一月：25人」。格式不符时显示列表。"
     : "请填写两行「小标题：内容」，其他行数显示列表。"
   paint($("slide"), slide(), pos, deck.length, theme)
-  $("speech").textContent = "讲稿　" + slide().notes
+  inspector()
+  $("redo").disabled = !future.length
   $("page").textContent = pos + 1 + " / " + deck.length
   $("prev").disabled = $("left").disabled = pos === 0
   $("next").disabled = $("right").disabled = pos === deck.length - 1
@@ -200,19 +311,21 @@ function draw() {
   $("undo").disabled = !history.length
   $("theme").value = theme
   const nav = document.querySelector("nav"),
-    offset = nav.scrollLeft
+    offset = nav.scrollLeft,
+    top = nav.scrollTop
   nav.replaceChildren()
   deck.forEach((s, i) => {
     const b = document.createElement("button"),
       mini = document.createElement("div")
     mini.className = "mini"
-    b.append(mini)
+    b.append(String(i + 1).padStart(2, "0"), mini)
     paint(mini, s, i, deck.length, theme)
     b.ariaLabel = "第 " + (i + 1) + " 页 " + s.title
     b.setAttribute("aria-current", String(i === pos))
     b.onclick = () => go(i)
     nav.append(b)
   })
+  nav.scrollTop = top
   nav.scrollLeft = offset
 }
 function go(i) {
@@ -221,6 +334,11 @@ function go(i) {
   draw()
   const nav = document.querySelector("nav"),
     item = nav.children[pos]
+  if (nav.scrollHeight > nav.clientHeight + 4)
+    nav.scrollTop +=
+      item.getBoundingClientRect().top -
+      nav.getBoundingClientRect().top -
+      (nav.clientHeight - item.clientHeight) / 2
   nav.scrollLeft +=
     item.getBoundingClientRect().left -
     nav.getBoundingClientRect().left -
@@ -256,6 +374,10 @@ for (const k of fields) {
     }
     deck = deck.slice()
     deck[pos] = { ...slide(), [k]: v }
+    if (["title", "body"].includes(k)) {
+      slide().review = true
+      if (k === "body") delete slide().oldNumber
+    }
     $("status").textContent = "我的演示稿"
     draw()
     save()
@@ -267,7 +389,13 @@ $("home").onclick = () => {
 }
 $("resume").onclick = $("open").onclick = () => edit(true)
 $("undo").onclick = () => {
+  future.push(snapshot())
   restore(history.pop())
+  save()
+}
+$("redo").onclick = () => {
+  history.push(snapshot())
+  restore(future.pop())
   save()
 }
 $("add").onclick = () =>
@@ -320,7 +448,7 @@ document.onkeydown = (e) => {
 }
 $("example").onclick = () =>
   ($("topic").value =
-    "向项目团队提议优化新人入职。当前账号申请分散、资料难找，计划下周选一个小组试点，由主管提前开权限，导师带新人完成首个小任务。请团队确定导师和任务。")
+    "社区图书馆夜读试点。首周到场 25 人，次周到场 40 人，第三周到场 50 人。第三周借阅 25 册。座位需求尚未调查。第二页请用条形图展示三周人数，标签为首周、次周、第三周。最后请团队讨论是否延长试点。")
 $("import").onclick = () => $("file").click()
 $("file").onchange = async () => {
   const f = $("file").files[0]
@@ -368,6 +496,14 @@ $("download").onclick = async () => {
     link.download = fileName
     link.textContent =
       "下载 " + fileName + " · " + Math.ceil(blob.size / 1024) + " KB"
+    const flags = []
+    deck.forEach((s, i) => {
+      if (s.layout === "chart" && compare(s.body, material).some((r) => !r.ok))
+        flags.push("第 " + (i + 1) + " 页数据未完全匹配")
+      if (s.review) flags.push("第 " + (i + 1) + " 页讲稿待复核")
+    })
+    $("warnings").hidden = !flags.length
+    $("warnings").textContent = flags.join(" · ")
     $("export").showModal()
   } catch {
     notify("文件生成或校验失败，请检查特殊字符并重试。")
@@ -440,18 +576,79 @@ function parseArt(text) {
     return [type, x, y, Math.min(100 - x, w), Math.min(123 - y, h), c]
   })
 }
+const pendingKey = "pending-outline-v1"
+function cachePending(value, immediate = false) {
+  pending = value
+  $("pending").hidden = $("recover").hidden = !value
+  clearTimeout(pendingTimer)
+  const write = () => {
+    pendingTimer = null
+    if (!storageReady) return
+    const data = value ? { slides: structuredClone(value) } : { deleted: true }
+    queue = queue
+      .then(async () => {
+        if (anna) await anna.storage.set({ key: pendingKey, value: data })
+        else localStorage.setItem(pendingKey, JSON.stringify(data))
+      })
+      .catch(() => {
+        $("saved").textContent = "大纲暂存失败"
+      })
+  }
+  if (immediate) write()
+  else pendingTimer = setTimeout(write, 450)
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && pendingTimer) cachePending(pending, true)
+})
+function resumeOutline() {
+  if (!pending) return
+  if (!projects.includes(null)) return notify("项目库已满，请先整理项目。")
+  const src = pendingSource
+  function clear() {
+    pendingSource = ""
+    cachePending(null, true)
+  }
+  review(
+    pending,
+    (slides) => {
+      const previous = pending
+      newProject(slides, src)
+      flush()
+      // Only retire the recovery copy after the project write succeeds.
+      queue.then((saved) => {
+        if (saved !== false && pending === previous) clear()
+      })
+    },
+    {
+      material: src,
+      view: (raw) => showSource(raw, src, true),
+      cache: cachePending,
+      discard: clear,
+    },
+  )
+}
+$("recover").onclick = $("pending").onclick = resumeOutline
 async function generate(one, art = false) {
   if (busy) return
   if (!anna)
     return notify("请在 Anna 中打开并连接后生成。当前可编辑示例、放映和导出。")
   flush()
+  if (!one && pending) {
+    notify("请先确认或放弃已暂存的大纲。")
+    return resumeOutline()
+  }
   if (!one && !projects.includes(null))
     return notify("项目库已满，请先删除一个项目。")
   if (!one && !$("topic").value.trim()) return $("topic").focus()
   const n = one ? 1 : Number($("count").value)
   const input = one
     ? {
-        page: { ...slide(), shapes: undefined },
+        page: {
+          ...slide(),
+          shapes: undefined,
+          oldNumber: undefined,
+          review: undefined,
+        },
         request: $("request").value || "让表达更简练具体",
       }
     : { material: $("topic").value, audience: $("audience").value }
@@ -464,7 +661,7 @@ async function generate(one, art = false) {
       (one
         ? "按要求改写这一页，保留事实，未要求改变版式则沿用原版式。"
         : "第一页面向听众做封面 hero 只写一条副标题，中间用 list 梳理理由、steps 写具体步骤，末页 focus 给出行动建议。每页有独立观点。") +
-      "可选版式：对比用 compare 严格两条，每条为小标题：解释；时间顺序用 timeline，流程用 flow。仅在输入有同单位非负数对比时用 chart，points 严格为两或三行如「本期：30人」「上期：20人」，逐字沿用数据，禁止虚构。hero 增加 art 从 book(教育阅读)、city(城市)、growth(增长)、sun(日出)选一幅合适的插画。" +
+      "可选版式：对比用 compare 严格两条，每条为小标题：解释；时间顺序用 timeline，流程用 flow。图表标签沿用材料原文，避免缩写或重命名。仅在输入有同单位非负数对比时用 chart，points 严格为两或三行如「本期：30人」「上期：20人」，逐字沿用数据，禁止虚构。hero 增加 art 从 book(教育阅读)、city(城市)、growth(增长)、sun(日出)选一幅合适的插画。" +
       "输入：" +
       JSON.stringify(input)
   busy = true
@@ -506,7 +703,9 @@ async function generate(one, art = false) {
       notify("已改写，可撤销")
     } else {
       footer.hidden = true
-      review(slides, newProject)
+      pendingSource = input.material
+      cachePending(slides, true)
+      resumeOutline()
     }
   } catch (e) {
     busy = false
@@ -527,6 +726,7 @@ async function generate(one, art = false) {
 $("illustrate").onclick = () => generate(true, true)
 $("generate").onclick = () => generate(false)
 $("rewrite").onclick = () => generate(true)
+edit(false)
 go(0)
 async function connect() {
   if (window.parent !== window) {
@@ -557,6 +757,15 @@ async function connect() {
   )
   storageReady = true
   projects = all
+  try {
+    const data = anna
+      ? (await anna.storage.get({ key: pendingKey })).value
+      : JSON.parse(localStorage.getItem(pendingKey))
+    if (data?.slides?.length) {
+      pending = data.slides
+      $("pending").hidden = $("recover").hidden = false
+    }
+  } catch {}
   const latest = all
     .filter(Boolean)
     .sort((a, b) => (b.updated || 0) - (a.updated || 0))[0]

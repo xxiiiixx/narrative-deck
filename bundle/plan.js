@@ -1,3 +1,4 @@
+import { cards, updateRow } from "./verify.js"
 const $ = (id) => document.getElementById(id)
 export function blank() {
   return {
@@ -8,7 +9,11 @@ export function blank() {
     art: "sun",
   }
 }
-export function review(source, done) {
+export function review(
+  source,
+  done,
+  { material = "", view, cache, discard } = {},
+) {
   const draft = structuredClone(source)
   const modal = $("plan"),
     pages = $("pages")
@@ -25,6 +30,30 @@ export function review(source, done) {
       const [title, layout, body, notes] = article.querySelectorAll(
         "input,select,textarea",
       )
+      const details = document.createElement("details"),
+        summary = document.createElement("summary"),
+        panel = document.createElement("div")
+      summary.textContent = "核对条形图数据"
+      details.append(summary, panel)
+      article.append(details)
+      function check() {
+        details.hidden = s.layout !== "chart"
+        if (!details.hidden)
+          cards(
+            panel,
+            s.body,
+            material,
+            (row) => {
+              updateRow(s, row)
+              body.value = s.body
+              body.setCustomValidity("")
+              cache?.(draft)
+              check()
+            },
+            view,
+          )
+      }
+      check()
       layout.innerHTML = $("layout").innerHTML
       for (const [control, key] of [
         [title, "title"],
@@ -36,6 +65,10 @@ export function review(source, done) {
         control.oninput = () => {
           s[key] = control.value
           control.setCustomValidity("")
+          if (key === "title" || key === "body") s.review = true
+          if (key === "body") delete s.oldNumber
+          check()
+          cache?.(draft)
         }
       }
       const [up, down, remove] = article.querySelectorAll("button")
@@ -45,6 +78,7 @@ export function review(source, done) {
       function move(d) {
         draft.splice(i, 1)
         if (d) draft.splice(i + d, 0, s)
+        cache?.(draft)
         render()
         pages.children[i + d]?.scrollIntoView({ block: "nearest" })
       }
@@ -55,9 +89,26 @@ export function review(source, done) {
     })
     $("append").disabled = draft.length >= 16
   }
-  $("cancelPlan").onclick = () => modal.close()
+  $("later").hidden = !cache
+  $("cancelPlan").textContent = cache ? "放弃大纲" : "取消"
+  $("cancelPlan").onclick = () => {
+    discard?.()
+    modal.close()
+  }
+  $("later").onclick = () => {
+    cache?.(draft, true)
+    modal.close()
+  }
+  modal.oncancel = () => cache?.(draft, true)
+  modal.onclose = () => {
+    pages.replaceChildren()
+    modal.oncancel = modal.onclose = null
+    for (const id of ["later", "cancelPlan", "append", "apply"])
+      $(id).onclick = null
+  }
   $("append").onclick = () => {
     draft.push(blank())
+    cache?.(draft)
     render()
     pages.scrollTop = pages.scrollHeight
   }

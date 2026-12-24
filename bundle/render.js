@@ -1,6 +1,6 @@
 // A shared 960 x 540 point canvas keeps the preview and PowerPoint aligned.
 const palettes = [
-  ["FAF8F0", "18214B", "3449D8", "FF7956", "E6E9FC"],
+  ["FFFFFF", "172556", "3555ED", "FFBD52", "E7ECFF"],
   ["F2F8EF", "0C3635", "007269", "E8C959", "D3EAE0"],
   ["FFF3E5", "461B31", "9A284E", "F6A566", "F8DBCD"],
 ]
@@ -109,13 +109,27 @@ function scene(slide, index, total, theme) {
     label(title, 46, 74, 866, 100, 38, ink, true)
     const rows = dataset(body),
       max = Math.max(...rows.map((r) => r.value)) || 1
+    for (let j = 0; j <= 5; j++) {
+      const x = 235 + 110 * j
+      box(x, 195, 1, 260, tint)
+      label(String(+((max * j) / 5).toFixed(5)), x - 6, 460, 100, 28, 14, ink)
+    }
     rows.forEach(({ key, value, display }, j) => {
-      const y = 198 + j * 98
-      label(key, 46, y, 205, 64, 23, ink, true)
-      box(270, y + 13, 486, 38, tint)
+      const y =
+        (rows.length === 2 ? 221 : 198) + j * (rows.length === 2 ? 131 : 92)
+      label(key, 46, y, 170, 64, 23, ink, true)
+      const width = (value / max) * 550
       if (value)
-        box(270, y + 13, (486 * value) / max, 38, value === max ? brand : ink)
-      label(display, 775, y, 140, 64, 23, brand, true)
+        box(
+          235,
+          y + 11,
+          width,
+          42,
+          [brand, ink, ["90A7FC", "4A9E8D", "D5748B"][theme]][
+            (j + 3 - rows.length + 2) % 3
+          ],
+        )
+      label(display, 248 + width, y, 135, 64, 22, ink, true)
     })
   } else if (layout === "compare" && lines.length === 2) {
     label(title, 46, 74, 866, 100, 38, ink, true)

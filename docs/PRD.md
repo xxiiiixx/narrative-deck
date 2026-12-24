@@ -4,6 +4,8 @@
 
 本文按 [1.1.0 实现](https://github.com/xxiiiixx/narrative-deck/tree/4c85d01fab137ae00091143afff7c81a42c6ca15) 和测试结果补写。目标用户和需求优先级是产品假设，尚未通过用户访谈验证。文末列出的下一版方案待评审。
 
+**1.2.0 进展**　已实现三栏编辑、可编辑讲稿、条形图与原文核对、修正后讲稿复核和未确认大纲恢复。历史规划保留下文，实际验收范围见 [测试记录](REVIEW_CASES.md)。
+
 [技术选型](TECH_STACK.md) · [系统架构](ARCHITECTURE.md) · [运行指南](../README.md)
 
 ## 1. 谁在什么场景下使用

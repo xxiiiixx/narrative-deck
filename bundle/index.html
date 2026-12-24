@@ -12,11 +12,19 @@
       <b><i></i>叙页 <small>NARRATIVE DECK</small></b
       ><span id="connection">连接中</span>
       <div class="spacer"></div>
-      <button id="projects">项目库</button><button id="home">＋ 新建</button
+      <button id="pending" hidden>恢复大纲</button
+      ><button id="projects">项目库</button><button id="home">＋ 新建</button
       ><button id="play">▷ 放映</button
       ><button class="primary" id="download">导出 PPTX ↓</button>
     </header>
     <main>
+      <div class="rail">
+        <div class="row">
+          <strong>幻灯片</strong><span class="spacer"></span
+          ><button id="outline">大纲</button>
+        </div>
+        <nav></nav>
+      </div>
       <aside id="start">
         <div class="kicker">01　输入材料　 /　 02　确认大纲</div>
         <h1>把想法变成演示稿</h1>
@@ -47,62 +55,72 @@
         </div>
         <button class="primary wide" id="generate">✦　生成演示大纲 →</button>
         <p>
-          大纲与讲稿一次生成，确认后免费排版。仅点击生成时向 Anna 发送材料。
+          大纲与讲稿一次生成，确认后免费排版。生成时发送材料给
+          Anna。未确认的新大纲会单独暂存，不保存原始材料。
         </p>
-        <button class="wide" id="blank">从空白页开始</button
+        <button id="recover" hidden class="wide">恢复未确认的大纲</button
+        ><button class="wide" id="blank">从空白页开始</button
         ><button class="wide" id="resume">返回当前演示稿</button>
       </aside>
-      <aside id="edit" hidden>
-        <div class="row">
-          <strong>编辑本页</strong><button id="undo">撤销</button
-          ><button id="add">＋ 插页</button>
+      <div id="inspector" hidden>
+        <div class="tabs">
+          <button id="editing">编辑</button
+          ><button id="checking">数据核对 <span id="badge"></span></button>
         </div>
-        <div class="row" id="tools">
-          <button id="left">← 前移</button><button id="right">后移 →</button
-          ><button id="remove">删除</button>
-        </div>
-        <label
-          >版式<select id="layout">
-            <option value="hero">主视觉</option>
-            <option value="list">分栏列表</option>
-            <option value="steps">步骤卡片</option>
-            <option value="compare">双栏对比</option>
-            <option value="timeline">时间轴</option>
-            <option value="chart">数据条形图</option>
-            <option value="flow">流程图</option>
-            <option value="focus">深色强调</option>
-          </select></label
-        >
-        <label id="artLabel"
-          >封面插画<select id="art">
-            <option value="custom" id="custom" disabled>AI 定制插画</option>
-            <option value="sun">海上日出</option>
-            <option value="city">城市天际线</option>
-            <option value="book">阅读与知识</option>
-            <option value="growth">增长阶梯</option>
-          </select></label
-        ><button id="illustrate" class="wide">
-          ✦ 按本页内容绘制插画 · 1 次 AI 调用</button
-        ><label>标题<input id="title" maxlength="48" /></label>
-        <label
-          >要点 · 每行一条，最多 3 条<textarea id="body" rows="3"></textarea
-          ><span id="hint" hidden></span>
-        </label>
-        <label
-          >演讲者备注<textarea rows="3" id="notes" maxlength="800"></textarea>
-        </label>
-        <div class="row">
-          <input
-            id="request"
-            placeholder="例如：改成左右对比"
-            maxlength="120"
-          /><button id="rewrite">✦ AI 改写</button>
-        </div>
-        <p>改写会将本页和修改要求发送给 Anna，使用一次模型调用。</p>
-      </aside>
+        <aside id="checks" hidden></aside>
+        <aside id="edit">
+          <div class="row">
+            <strong>编辑本页</strong><span class="spacer"></span
+            ><button id="add">＋ 插页</button>
+          </div>
+          <div class="row" id="tools">
+            <button id="left">← 前移</button><button id="right">后移 →</button
+            ><button id="remove">删除</button>
+          </div>
+          <label
+            >版式<select id="layout">
+              <option value="hero">主视觉</option>
+              <option value="list">分栏列表</option>
+              <option value="steps">步骤卡片</option>
+              <option value="compare">双栏对比</option>
+              <option value="timeline">时间轴</option>
+              <option value="chart">数据条形图</option>
+              <option value="flow">流程图</option>
+              <option value="focus">深色强调</option>
+            </select></label
+          >
+          <label id="artLabel"
+            >封面插画<select id="art">
+              <option value="custom" id="custom" disabled>AI 定制插画</option>
+              <option value="sun">海上日出</option>
+              <option value="city">城市天际线</option>
+              <option value="book">阅读与知识</option>
+              <option value="growth">增长阶梯</option>
+            </select></label
+          ><button id="illustrate" class="wide">
+            ✦ 按本页内容绘制插画 · 1 次 AI 调用</button
+          ><label>标题<input id="title" maxlength="48" /></label>
+          <label
+            >要点 · 每行一条，最多 3 条<textarea id="body" rows="3"></textarea
+            ><span id="hint" hidden></span>
+          </label>
+
+          <div class="row">
+            <input
+              id="request"
+              placeholder="例如：改成左右对比"
+              maxlength="120"
+            /><button id="rewrite">✦ AI 改写</button>
+          </div>
+          <p>改写会将本页和修改要求发送给 Anna，使用一次模型调用。</p>
+        </aside>
+      </div>
       <section>
         <div class="row top">
-          <strong id="status">示例预览</strong>
+          <button id="undo" title="撤销" aria-label="撤销">↶</button
+          ><button id="redo" title="重做" aria-label="重做">↷</button
+          ><button id="source">原始材料</button
+          ><span id="status" hidden>示例预览</span>
           <div class="spacer"></div>
           <span id="saved"></span
           ><select aria-label="配色" id="theme">
@@ -116,11 +134,21 @@
           <button id="prev">←</button><span id="page"></span
           ><button id="next">→</button>
           <div class="spacer"></div>
-          <button id="outline">查看大纲</button
-          ><button id="open">编辑此页</button>
+          <button id="open">编辑此页</button>
         </div>
-        <nav></nav>
-        <div id="speech"></div>
+        <div class="notes">
+          <div class="row">
+            <strong>演讲者备注</strong><span class="spacer"></span
+            ><button id="locate" hidden>定位旧数字</button
+            ><button id="confirm" hidden>讲稿待核对 · 确认已复核</button>
+          </div>
+          <textarea
+            rows="3"
+            aria-label="演讲者备注"
+            id="notes"
+            maxlength="800"
+          ></textarea>
+        </div>
       </section>
     </main>
     <footer role="status" hidden></footer>
@@ -132,9 +160,12 @@
       <div class="row">
         <h2>调整演示大纲</h2>
         <div class="spacer"></div>
-        <button id="cancelPlan">取消</button>
+        <button id="later" hidden>稍后继续</button
+        ><button id="cancelPlan">取消</button>
       </div>
-      <p>修改标题和要点、选择版式或调整顺序。修改后请同步核对讲稿。</p>
+      <p>
+        修改标题和要点、选择版式或调整顺序。修改后请同步核对讲稿。条形图可展开对照原文。
+      </p>
       <div id="pages"></div>
       <div class="row bottom">
         <button id="append">＋ 添加一页</button>
@@ -151,7 +182,24 @@
       <p>最多保存 6 份演示稿，使用封面标题命名。</p>
       <div id="entries"></div>
     </dialog>
+    <dialog id="material">
+      <h2>原始材料</h2>
+      <p>
+        仅用于本次项目核对，不上传原文。切换项目或关闭窗口后需重新提供。每条记录建议独占一行，例如「一月：25人」。
+      </p>
+      <textarea
+        id="raw"
+        aria-label="核对材料"
+        rows="9"
+        maxlength="6000"
+      ></textarea>
+      <div class="row">
+        <button id="dismiss">取消</button
+        ><button id="sync" class="primary">更新核对材料</button>
+      </div>
+    </dialog>
     <dialog id="export">
+      <p id="warnings" hidden></p>
       <h2>PowerPoint 文件已校验</h2>
       <p>已检查页面和备注文件，点击下方链接下载。</p>
       <a id="fileLink" class="primary"></a>

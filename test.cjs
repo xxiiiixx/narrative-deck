@@ -24,11 +24,11 @@ const fs = require("node:fs")
         return r.fulfill({
           contentType: "text/javascript",
           body: `
-  let calls=0
+  let calls=Number(localStorage.calls||0)
   export const AnnaAppRuntime={connect:async()=>({
    storage:{get:async({key})=>({value:JSON.parse(localStorage[key]||'null')}),set:async({key,value})=>localStorage[key]=JSON.stringify(value)},
    llm:{complete:async(req)=>{
-    if(req.messages[0].content.type!=='text')throw Error()
+    if(req.messages[0].content.type!=='text')throw Error();localStorage.calls=String(Number(localStorage.calls||0)+1)
     if(req.messages[0].content.text.startsWith('Draw a minimalist'))return {content:{text:JSON.stringify({shapes:[[0,5,5,90,90,0],[1,30,30,40,40,3],[0,20,75,60,10,1]]})}};const n=++calls===1?4:1
     return {content:{text:calls===3?'bad':JSON.stringify({slides:Array.from({length:n},(_,i)=>({layout:['hero','list','steps','focus'][i],title:'测试'+n+i,points:['第一步','第二步','第三步'],notes:'这是演讲稿'}))})}}
    }}
@@ -71,11 +71,57 @@ const fs = require("node:fs")
       )
     }
     await src.close()
+    await click("next")
+    await click("open")
+    await el("body").fill("首周：25人\n次周：45人\n第三周：50人")
+    await el("notes").fill("次周到场 45 人")
+    await click("checking")
+    assert.equal(await f.locator("#checks .problem").count(), 1)
+    if (process.env.SHOTS) await page.screenshot({ path: "../review12.png" })
+    await f.locator("#checks .fix").click()
+    assert.equal(await f.locator("#checks .problem").count(), 0)
+    await click("locate")
+    assert.equal(
+      await el("notes").evaluate((t) =>
+        t.value.slice(t.selectionStart, t.selectionEnd),
+      ),
+      "45 人",
+    )
+    await click("undo")
+    assert.equal(await f.locator("#checks .problem").count(), 1)
+    await click("redo")
+    await click("confirm")
+    await click("editing")
+    await el("title").fill("复核提醒回归")
+    assert.ok(await el("confirm").isVisible())
+    await click("outline")
+    await f
+      .getByText("核对条形图数据", { exact: true })
+      .filter({ visible: true })
+      .click()
+    await f.locator("#pages .excerpt").first().click()
+    assert.ok((await el("raw").inputValue()).includes("首周到场"))
+    await click("dismiss")
+    await click("cancelPlan")
+    await f.getByText("草稿已保存").waitFor()
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await el("example").waitFor()
     await click("example")
     await el("count").selectOption("4")
     await click("generate")
     await el("plan").waitFor()
     if (process.env.SHOTS) await page.screenshot({ path: "../plan.png" })
+    await click("later")
+    await page.waitForFunction(() => localStorage["pending-outline-v1"])
+    assert.ok(
+      !(await page.evaluate(() =>
+        JSON.stringify(localStorage).includes("第三周借阅"),
+      )),
+    )
+    await page.reload()
+    await click("pending")
+    assert.equal(await page.evaluate(() => localStorage.calls), "1")
     await click("apply")
     assert.equal(await el("title").inputValue(), "测试40")
     await click("next")
@@ -106,6 +152,9 @@ const fs = require("node:fs")
     await el("body").fill("一月：25人\n二月：50人\n三月：80人")
     assert.equal(await el("slide").getByText("80人").count(), 1)
     if (process.env.SHOTS) await page.screenshot({ path: "../edit.png" })
+    await click("checking")
+    assert.equal(await f.getByText("尚未对照材料", { exact: true }).count(), 3)
+    await click("editing")
     await click("outline")
     await f.locator("#pages article").first().getByLabel("下移").click()
     await click("apply")
@@ -152,7 +201,7 @@ const fs = require("node:fs")
     )
     assert.deepEqual(errors, [])
     console.log(
-      "PASS: PDF/DOCX, projects, charts, XML, notes, mobile, mock generation, rewrite, malformed response, undo, insert, move, delete, theme, playback, persistence, export",
+      "PASS: N1, S1, outline source, undo/redo, PDF/DOCX, projects, charts, XML, notes, mobile, mock generation, rewrite, malformed response, undo, insert, move, delete, theme, playback, persistence, export",
     )
   } finally {
     await browser.close()
